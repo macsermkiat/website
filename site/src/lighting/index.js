@@ -17,7 +17,7 @@ import { FXAAShader } from 'three/examples/jsm/shaders/FXAAShader.js';
 import { NIGHT, PROFILES } from './settings.js';
 import { createSky } from './sky.js';
 import { installHeightFog, recompile } from './fog.js';
-import { syntheticEnvironment, createEnvUpdater, probeTargets, captureProbe } from './env.js';
+import { syntheticEnvironment, createEnvUpdater, probeTargets, captureProbe, createProbeCapturer } from './env.js';
 import { installShading, bulbStrings } from './shading.js';
 import { createSnow } from './snow.js';
 import { GradePass } from './grade.js';
@@ -206,7 +206,7 @@ export function createLighting({ scene, renderer, camera, lite = false, options 
   }
   const probes = [];
   const probeCount = options.probes ?? P.probes;
-  let probeQueue = null;
+  let probeQueue = null, activeProbe = null;
   function rankProbeTargets(count = probeCount) {
     const cam = camera.getWorldPosition(new THREE.Vector3());
     const holders = new Map();
@@ -703,9 +703,19 @@ export function createLighting({ scene, renderer, camera, lite = false, options 
         scene.environment = rt.texture;
         scene.environmentIntensity = N.env.captureIntensity;
       }
-    } else if (probeQueue?.length && frame % 2 === 0) {
-      const next = probeQueue.shift();
-      try { probes.push(captureProbe(renderer, scene, next.meshes, { size: P.probeSize, intensity: N.env.probeIntensity, hide: hideInCapture })); } catch (e) { console.warn('[lighting] probe capture failed', e); }
+    } else if (activeProbe || probeQueue?.length) {
+      try {
+        if (!activeProbe) {
+          const next = probeQueue.shift();
+          activeProbe = createProbeCapturer(renderer, scene, next.meshes, { size: P.probeSize, intensity: N.env.probeIntensity, hide: hideInCapture });
+        }
+        const done = activeProbe.step();
+        if (done) { probes.push(done); activeProbe = null; }
+      } catch (e) {
+        console.warn('[lighting] probe capture failed', e);
+        activeProbe?.dispose();
+        activeProbe = null;
+      }
     }
   }
 
@@ -738,6 +748,7 @@ export function createLighting({ scene, renderer, camera, lite = false, options 
     sky.material.dispose();
     synthRT.dispose();
     updater?.dispose();
+    activeProbe?.dispose();
     probes.forEach((p) => p.dispose());
     figureMats.forEach((m) => { if (m.defines) { delete m.defines.LIGHTING_FIGURE; m.needsUpdate = true; } });
     shading.restore();

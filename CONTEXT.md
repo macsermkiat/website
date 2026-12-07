@@ -2,11 +2,14 @@
 
 **Market**: the whole scene: the square, its stalls, the rides, the bandstand, the town around it and the people in it. It is the homepage.
 
-**Section stall**: a stall that opens a section of the site when a visitor clicks it. There are four:
+**Section stall**: a stall that carries a section of the site when a visitor enters it. There are four:
 - Glühwein stand: About
 - Bierstand: Projects
 - Bratwurst stand: Writing
 - Bücherstand (bookshop): Reading
+
+**Play stall**: an interactive stall with no section text, built for play.
+- Christbaumschmuck (ornament shop): Schwibbogen candle arch, glass harmonica, mirror-ball dive.
 
 **Landmark**: a clickable place that is not a stall.
 - Bandstand: Music
@@ -15,9 +18,11 @@
 
 **Deco stall**: a stall that is lit, stocked and part of the scenery but opens nothing (Lebkuchen, roasted almonds, candles, toys and so on).
 
-**Panel**: the card that opens over the market when a visitor enters a section stall or landmark. It holds the section's content and its actions.
+**Writing surface**: an object inside a stall or landmark where section words are drawn in 3D (chalkboard, beer coasters, menu, market paper, open book, sheet music, noticeboard, ticket). Clicking it zooms in to read.
 
-**Action**: something a visitor can do inside a panel that changes the scene, such as pouring a mug, pulling a pint or pulling a book.
+**Stop bar**: the single-row bar along the foot of the market at a stop, holding prev/next navigation, the primary Read button, and a foldable drawer of stall actions.
+
+**Action**: something a visitor can do at a stall that changes the scene, such as pouring a mug, pulling a pint, building a Bratwurst plate, or pulling a book.
 
 **Ride**: an action that moves the visitor's view with a landmark: sitting in a Ferris wheel gondola or on a carousel horse.
 
@@ -27,4 +32,4 @@
 
 **Snow**: falling snow and snow cover. The visitor can turn it on and off.
 
-**Lite market**: the lighter version of the market served to phones and weak devices, with the same sections and content.
+**Lite market**: the lighter version of the market served to phones and weak/built-in GPUs, with the same sections and content.

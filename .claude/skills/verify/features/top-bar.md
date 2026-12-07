@@ -7,14 +7,14 @@ The bar above the market: play the jazz ballad, mute all sound, snow on or off, 
 - `bar-play` `▶ Play the ballad` starts the band (enabled once the market opens); `#play[aria-pressed]` follows.
 - `bar-mute` `Sound: on/off` silences band and stall sounds.
 - `bar-snow` `Snow: on/off` toggles falling snow.
-- `bar-quality` `Lite market: on/off` reloads at the other quality.
-- `bar-about` `How to visit` opens `dialog#about`; Escape closes it.
+- `bar-plain` `Text view` (`#plainLink`) links directly to `plain.html`.
+- `bar-about` `Visit` (`#aboutOpen`) opens `dialog#about` (contains tips, `#quality` Lite market toggle, and credits); Escape closes it.
 - `band-spot` at the bandstand: Sax, Piano, Bass, Drums, Whole band (spotlight; lite plays one mix).
 - `rides` Ride to the top (Riesenrad), Ride a horse / Ring the bell (Karussell), Get off.
 
 ## How to get to it (user POV)
 
-- Click the buttons in the top bar.
+- Click the buttons in the top bar (and `ⓘ Visit` for `#quality` display mode).
 - At `Musik`, `Riesenrad`, `Karussell`: the stop-bar buttons.
 
 ## Driving it with drive.mjs
@@ -24,7 +24,7 @@ Preconditions: market ready.
 - **Play.** `page.click('#play')`, `h.pass(1)`: `#play` has `aria-pressed="true"`, `#nowplaying` is visible.
 - **Mute.** `page.click('#mute')`: `aria-pressed="true"`, label reads `Sound: off`.
 - **Snow.** `page.click('#snow')`: `aria-pressed="true"`, label `Snow: on`; screenshot shows flakes after `h.pass(2)`.
-- **Quality.** `page.click('#quality')` reloads: `page.waitForURL(/quality=full/)`, then `h.waitReady()` (minutes on software GL); `<html data-quality="full">`.
+- **Quality.** `page.click('#aboutOpen')`, then `page.click('#quality')` reloads: `page.waitForURL(/quality=full/)`, then `h.waitReady()` (minutes on software GL); `<html data-quality="full">`.
 - **About.** `page.click('#aboutOpen')`: `dialog#about[open]`; `#credits` has the audio credit; Escape closes it.
 - **Spotlight.** At `band`: `h.tap('#stopActs [data-action="sax"]')`, `h.pass(2)`, screenshot.
 - **Ride.** At `ferris`: `h.tap('#stopActs [data-action="ride"]')`, `h.pass(20)`, screenshot from the top; `h.tap('#stopActs [data-action="off"]')` or Escape gets off.

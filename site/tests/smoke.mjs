@@ -1092,6 +1092,16 @@ try {
     await frames(page, 1);
     check('reduced motion: the walk is a cut', (await page.evaluate(() => window.__market.arrived)) && (await state(page, 'stop')) === 'wurst');
     await frames(page, 2);
+    const mob = await page.evaluate(() => {
+      const hdr = document.querySelector('header').getBoundingClientRect();
+      const stage = document.getElementById('stage').getBoundingClientRect();
+      const bar = document.getElementById('stopbar').getBoundingClientRect();
+      const next = document.getElementById('nextStop').getBoundingClientRect();
+      return { headerH: Math.round(hdr.height), barH: Math.round(bar.height), barLeft: Math.round(bar.left), barRight: Math.round(bar.right), nextBottom: Math.round(next.bottom), stageBottom: Math.round(stage.bottom), scrollW: document.documentElement.scrollWidth };
+    });
+    check('phone: compact header (<=125px), zero horizontal overflow, single-row unclipped stop bar',
+      mob.headerH <= 125 && mob.scrollW <= 390 && mob.barH <= 54 && mob.barLeft >= 0 && mob.barRight <= 390 && mob.nextBottom <= mob.stageBottom,
+      JSON.stringify(mob));
     const gp = await page.evaluate(() => { window.__market.advance(1.5); return window.__market.glow(); });
     check('phone: on arrival the things to tap glow (no hover on a phone)', gp.stop === 'wurst' && gp.reduced && lit(gp).length >= 8, JSON.stringify({ stop: gp.stop, lit: lit(gp).length, targets: gp.targets }));
     const tAim = await aimAt(page, 'act_wurst_thueringer');

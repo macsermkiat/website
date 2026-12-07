@@ -41,8 +41,8 @@ const WEAK = [
   // UHD 600/605/610 (Celeron, Pentium Silver, Gemini Lake) and Mesa's names for them
   /\buhd graphics 6(00|05|10)\b|\((glk|apl|bxt|jsl|ehl)\b/i,
 ];
-const INTEGRATED = /intel|iris|\buhd\b|radeon(\(tm\))? (graphics|vega|r[4-7]\b)|vega \d+|apple gpu|apple m\d|adreno|mali|immortalis/i;
-const DISCRETE = /nvidia|geforce|quadro|rtx|gtx|radeon (rx|pro)|\brx \d{3,4}|apple m\d (pro|max|ultra)|\barc\b/i;
+const INTEGRATED = /intel|iris|\buhd\b|radeon(\(tm\))? (graphics|vega|r[4-7]\b)|vega \d+|apple gpu|adreno|mali|immortalis/i;
+const DISCRETE = /nvidia|geforce|quadro|rtx|gtx|radeon (rx|pro)|\brx \d{3,4}|apple m\d|\barc\b/i;
 
 /** 'software' | 'weak' | 'integrated' | 'discrete' | 'unknown' for a WebGL renderer string. */
 export function gpuTier(renderer = '') {
@@ -74,8 +74,8 @@ export function detectLite(info = gpuInfo(), env = globalThis) {
   if (/iPad|Android/i.test(ua) && !phone) reasons.push('tablet');
   const tier = gpuTier(info.renderer);
   if (tier === 'software' || tier === 'weak') reasons.push(`${tier} GPU: ${info.renderer}`);
-  // Measured 2026-10-06 on an Apple M3 MacBook Air: the full market ran at 1-5 fps, the lite one smoothly. Built-in
-  // GPUs (Apple M base chips, Intel Iris/UHD, AMD Radeon Graphics) start on lite; the full market is one click away.
+  // Built-in Intel/AMD/mobile GPUs start on lite; Apple M-series Macs run the full market at 40-88 fps
+  // (measured on M3) and start on full, with earlyCheck still falling back automatically if slow.
   if (tier === 'integrated') reasons.push(`built-in GPU: ${info.renderer}`);
   if (info.maxTex && info.maxTex < 8192) reasons.push('small textures');
   if (nav.deviceMemory && nav.deviceMemory <= 4) reasons.push('low memory');

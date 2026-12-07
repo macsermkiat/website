@@ -172,17 +172,7 @@ export function probeTargets(holder, { maxRadius = 1.8, maxMetalRadius = 4 } = {
   return out;
 }
 
-/**
- * A local reflection probe for `meshes`: the scene captured from the middle of them (with them
- * hidden), assigned as their material's envMap. Materials are cloned per probe so models sharing
- * a material keep their own reflections. Returns { target, position, meshes, dispose() }.
- */
-export function captureProbe(renderer, scene, meshes, { size = 128, intensity = 1, hide = [], position = null } = {}) {
-  const box = new THREE.Box3();
-  meshes.forEach((m) => box.expandByObject(m));
-  const p = position ? position.clone() : box.getCenter(new THREE.Vector3());
-  const hidden = [...meshes, ...hide];
-  const target = captureScene(renderer, scene, p, { size, hide: hidden });
+function applyProbeTarget(meshes, target, intensity) {
   const clones = new Map();
   meshes.forEach((o) => {
     const swap = (m) => {
@@ -198,8 +188,47 @@ export function captureProbe(renderer, scene, meshes, { size = 128, intensity = 
     };
     o.material = Array.isArray(o.material) ? o.material.map(swap) : swap(o.material);
   });
+  return clones;
+}
+
+/**
+ * A local reflection probe for `meshes`: the scene captured from the middle of them (with them
+ * hidden), assigned as their material's envMap. Materials are cloned per probe so models sharing
+ * a material keep their own reflections. Returns { target, position, meshes, dispose() }.
+ */
+export function captureProbe(renderer, scene, meshes, { size = 128, intensity = 1, hide = [], position = null } = {}) {
+  const box = new THREE.Box3();
+  meshes.forEach((m) => box.expandByObject(m));
+  const p = position ? position.clone() : box.getCenter(new THREE.Vector3());
+  const hidden = [...meshes, ...hide];
+  const target = captureScene(renderer, scene, p, { size, hide: hidden });
+  const clones = applyProbeTarget(meshes, target, intensity);
   return {
     target, position: p, meshes,
     dispose() { target.dispose(); clones.forEach((c) => c.dispose()); },
+  };
+}
+
+/**
+ * Progressive local reflection probe: renders 1 cubemap face per call to `step()`, then converts
+ * to PMREM and binds it to `meshes`, returning the probe handle (or null while still capturing).
+ */
+export function createProbeCapturer(renderer, scene, meshes, { size = 128, intensity = 1, hide = [], position = null } = {}) {
+  const box = new THREE.Box3();
+  meshes.forEach((m) => box.expandByObject(m));
+  const p = position ? position.clone() : box.getCenter(new THREE.Vector3());
+  const u = createEnvUpdater(renderer, scene, { size, hide: [...meshes, ...hide] });
+  u.start(p);
+  return {
+    step() {
+      const target = u.step();
+      if (!target) return null;
+      const clones = applyProbeTarget(meshes, target, intensity);
+      return {
+        target, position: p, meshes,
+        dispose() { u.dispose(); clones.forEach((c) => c.dispose()); },
+      };
+    },
+    dispose() { u.dispose(); },
   };
 }

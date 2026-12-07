@@ -266,12 +266,11 @@ export const NIGHT = {
 export const PROFILES = {
   full: {
     shadows: true,
-    // 1536² over the market's 84 m shadow box is 5.5 cm a texel, softened by the PCF radius anyway
-    shadowMapSize: 1536,
+    // 1024² over the market's 84 m shadow box (8 cm/texel), softened by PCF radius 4: 2.25x fewer shadow texels
+    shadowMapSize: 1024,
     shadowRadius: 4,
-    // the moon's shadow map is redrawn every Nth frame: the stalls and town are still, and people
-    // walking with 20 Hz shadows read the same; it cuts the shadow pass's draw calls to a third
-    moonShadowEvery: 3,
+    // the moon's shadow map is redrawn every 4th frame: stalls and town are still, and walking shadows read smoothly
+    moonShadowEvery: 4,
     // meshes smaller than this (world bounding radius, m) stop casting the moon's shadow once the
     // static interior shadows are drawn: at 5.5 cm a texel their shadow is a blur of a few texels
     minMoonCaster: 0.15,
