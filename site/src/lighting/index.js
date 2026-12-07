@@ -206,8 +206,8 @@ export function createLighting({ scene, renderer, camera, lite = false, options 
   }
   const probes = [];
   const probeCount = options.probes ?? P.probes;
-  /** Local probes for the `count` models nearest the camera that hold copper, glass or glaze. */
-  function captureProbes(count = probeCount) {
+  let probeQueue = null;
+  function rankProbeTargets(count = probeCount) {
     const cam = camera.getWorldPosition(new THREE.Vector3());
     const holders = new Map();
     scene.children.forEach((h) => {
@@ -218,10 +218,13 @@ export function createLighting({ scene, renderer, camera, lite = false, options 
       const meshes = probeTargets(h).filter((m) => !m.material?.userData?.probe);
       if (meshes.length) holders.set(h, meshes);
     });
-    const ranked = [...holders.entries()]
+    return [...holders.entries()]
       .map(([h, meshes]) => ({ meshes, d: new THREE.Box3().setFromObject(h).distanceToPoint(cam) }))
       .sort((a, b) => a.d - b.d).slice(0, count);
-    for (const r of ranked) {
+  }
+  /** Local probes for the `count` models nearest the camera that hold copper, glass or glaze. */
+  function captureProbes(count = probeCount) {
+    for (const r of rankProbeTargets(count)) {
       try { probes.push(captureProbe(renderer, scene, r.meshes, { size: P.probeSize, intensity: N.env.probeIntensity, hide: hideInCapture })); } catch (e) { console.warn('[lighting] probe capture failed', e); }
     }
     return probes.length;
@@ -662,7 +665,7 @@ export function createLighting({ scene, renderer, camera, lite = false, options 
     if (snowSettling && snowMix === snowTarget) { snowSettling = false; refreshEnvironment(N.env.settle); }
     snow.update({ t, windOffset, fog: scene.fog, opacity: k });
 
-    if (frame === 2 || wall - lastMark > 2) { lastMark = wall; markFigures(); }
+    if (frame === 2 || (wall - lastMark > 2 && globalThis.document?.documentElement?.dataset?.crowd !== 'ready')) { lastMark = wall; markFigures(); }
     if (P.shadows && moonShadowEvery > 1 && frame % moonShadowEvery === 0) moonLight.shadow.needsUpdate = true;
 
     // the entered place gets the lights (unless the engine sets it with focusPlace)
@@ -677,11 +680,16 @@ export function createLighting({ scene, renderer, camera, lite = false, options 
     // local glows nearest the camera into the shared uniform (the camera moves slowly)
     if (frame % 15 === 1) shading.update(camera.getWorldPosition(_cam));
 
+    // Spread initial global environment (1 cube face/frame) and local probes (1 probe every 2 frames)
+    // across early frames instead of rendering 42 cubemap faces synchronously on frame 3.
     if (frame === 3) {
       if (envCapture) {
-        try { captureEnvironment(); } catch (e) { console.warn('[lighting] environment capture failed', e); }
+        try {
+          updater ||= createEnvUpdater(renderer, scene, { size: P.envSize, hide: hideInCapture });
+          updater.start(envPos);
+        } catch (e) { console.warn('[lighting] environment capture failed', e); }
       }
-      if (probeCount > 0) captureProbes();
+      if (probeCount > 0) probeQueue = rankProbeTargets(probeCount);
     }
     // after the first frames have drawn the static interior shadows
     if (frame === 5) trimMoonCasters();
@@ -689,7 +697,16 @@ export function createLighting({ scene, renderer, camera, lite = false, options 
       refreshAt = Infinity;
       if (updater) { if (!updater.busy) updater.start(envPos); } else captureEnvironment();
     }
-    if (updater?.busy) updater.step();
+    if (updater?.busy) {
+      const rt = updater.step();
+      if (rt) {
+        scene.environment = rt.texture;
+        scene.environmentIntensity = N.env.captureIntensity;
+      }
+    } else if (probeQueue?.length && frame % 2 === 0) {
+      const next = probeQueue.shift();
+      try { probes.push(captureProbe(renderer, scene, next.meshes, { size: P.probeSize, intensity: N.env.probeIntensity, hide: hideInCapture })); } catch (e) { console.warn('[lighting] probe capture failed', e); }
+    }
   }
 
   const _wp = new THREE.Vector3(), _cp = new THREE.Vector3();

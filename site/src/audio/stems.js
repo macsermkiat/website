@@ -172,9 +172,11 @@ export function createStemsBand({ manifest, positions, getCamera, lite }) {
     ensureGraph();
     const end = song.end + 0.05;
     const out = {};
-    // one at a time, so only one full-size decode is in memory at once
-    for (const [k, u] of Object.entries(urls)) {
-      const data = await fetchBuf(u, k);
+    // fetch in parallel so network latency overlaps, then decode/shrink one at a time to keep peak RAM low
+    const entries = Object.entries(urls);
+    const fetched = entries.map(([k, u]) => [k, fetchBuf(u, k)]);
+    for (const [k, p] of fetched) {
+      const data = await p;
       out[k] = await shrink(AC, data, { channels: k === 'room' ? 2 : 1, rate: KEEP_RATE[k] || KEEP_RATE.default, end });
     }
     if (!PLAYERS.some((k) => out[k])) throw new Error('no player stems');
@@ -308,6 +310,18 @@ export function createStemsBand({ manifest, positions, getCamera, lite }) {
   /** Nothing is fetched until the visitor asks for music: the mix streams the moment play is pressed. */
   api.prefetch = function () {};
 
+  /** Load the separate stems on demand (when entering the Bandstand or featuring a player) and hand over from the mix. */
+  api.ensureStems = function () {
+    if (!useStems) return null;
+    if (buffers) {
+      if (api.playing && mixPlaying && !stemsPlaying) handOver();
+      return Promise.resolve();
+    }
+    if (!loading) loading = loadStems();
+    loading.then(handOver, (err) => { console.info('[audio] stems unavailable, staying on the mix:', err?.message || err); });
+    return loading;
+  };
+
   api.start = async function () {
     ensureGraph();
     await AC.resume();
@@ -324,10 +338,7 @@ export function createStemsBand({ manifest, positions, getCamera, lite }) {
       mixPass = cursor.pass;
       mixRestUntil = 0;
       await playMix(cursor.pos);
-      if (useStems && api.playing) {
-        if (!loading) loading = loadStems();
-        loading.then(handOver, (err) => { console.info('[audio] stems unavailable, staying on the mix:', err?.message || err); });
-      }
+      if (useStems && api.playing && (featured || loading)) api.ensureStems();
       return;
     }
     // stems only, no mix to bridge the wait
@@ -354,6 +365,7 @@ export function createStemsBand({ manifest, positions, getCamera, lite }) {
   api.feature = function (name) {
     featured = PLAYERS.includes(name) ? name : null;
     if (stemsPlaying || buffers) applyFeature();
+    else if (featured && useStems && api.playing) api.ensureStems();
   };
 
   /** True when featuring can be heard (the stems are playing), false while only the mix plays. */

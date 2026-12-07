@@ -168,6 +168,7 @@ async function boot() {
   const loadCrowd = () => createCrowd({ scene, overlay, lite, manager: undefined, warn, avoid, phrases: phrases(), lodFar: quality.lodFar }).then((c) => {
     crowdNow = c;
     if (!lite) c.group.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    lighting.raw?.markFigures?.();
     document.documentElement.dataset.crowd = 'ready';
     return c;
   }).catch((e) => { warn(`crowd: ${e?.message || e}`); document.documentElement.dataset.crowd = 'failed'; return idleCrowd; });
@@ -314,6 +315,7 @@ async function boot() {
     playBtn.disabled = true;
     syncPlay('Tuning up…');
     try { await audio.start(); } catch (e) { console.warn('[market] sound could not start', e); playBtn.disabled = false; syncPlay('Sound could not start'); return; }
+    if (guide?.here === 'band') audio.ensureStems();
     playBtn.disabled = false;
     syncPlay();
   }
@@ -357,7 +359,11 @@ async function boot() {
     onStep: (id) => guide.walkTo(id),
     playButtonLabel: playLabel,
   });
-  guide = createGuide({ camera, rig, stroll, streamer, actions, world, stopbar, signboard, note, key, market, announce, sections: SECTIONS, onArrive: (id) => track('stop', { stop: id }) });
+  guide = createGuide({
+    camera, rig, stroll, streamer, actions, world, stopbar, signboard, note, key, market, announce, sections: SECTIONS,
+    onMove: (id) => { if (id === 'band' && audio.playing) audio.ensureStems(); },
+    onArrive: (id) => track('stop', { stop: id }),
+  });
   // the reading bar's "Step back" and Escape both come back to the stop
 
   /** What there is to read at a stop, as buttons for the bar. */
@@ -622,9 +628,11 @@ async function boot() {
   });
 
   // ---------- size ----------
+  const w0 = { w: stage.clientWidth, h: stage.clientHeight };
   function resize() {
     const w = stage.clientWidth, h = stage.clientHeight;
     if (!w || !h) return;
+    w0.w = w; w0.h = h;
     renderer.setSize(w, h, false);
     composer.setPixelRatio?.(PR);
     composer.setSize(w, h);
@@ -642,7 +650,6 @@ async function boot() {
   const timer = new THREE.Timer();
   timer.connect?.(document);
   let T = 0, frames = 0, slowFrames = 0;
-  const w0 = { w: stage.clientWidth, h: stage.clientHeight };
   let frozen = false;
   function step(dt) {
     const riding = !!actions.rides.riding;
@@ -667,7 +674,6 @@ async function boot() {
     const wantExp = baseExposure * actions.rides.exposure() * high;
     renderer.toneMappingExposure += (wantExp - renderer.toneMappingExposure) * (motion.reduced ? 1 : 1 - Math.exp(-dt * 2));
     snowfall.update(dt, T, still);
-    w0.w = stage.clientWidth; w0.h = stage.clientHeight;
     crowd.update(dt, T, camera, w0.w, w0.h, { still, look: rig.controls.target });
     note.update(dt, camera);
     actions.shop?.pre();
@@ -676,6 +682,7 @@ async function boot() {
   }
   /** Draw the market: the shop's mirror reflection first (when it is in view), then the composer. */
   function renderMarket(dt) {
+    if (outline) outline.enabled = outline.selectedObjects.length > 0;
     try { actions.shop?.beforeRender(); } catch (e) { warn(`shop reflection: ${e?.message || e}`); }
     composer.render(dt);
   }
@@ -764,8 +771,8 @@ async function boot() {
     return added.placed.length;
   }).catch((e) => { warn(`deferred models: ${e?.message || e}`); return 0; });
   // the still stays over the live market until the part loaded just after the first frame (the town ring, both
-  // rides, the deco stalls) is in, so the fade shows no gap where they will stand; at most four seconds
-  Promise.race([deferredReady, new Promise((res) => setTimeout(res, 4000))]).then(() => $('still')?.classList.add('done'));
+  // rides, the deco stalls) is in, so the fade shows no gap where they will stand; at most 2.2 seconds
+  Promise.race([deferredReady, new Promise((res) => setTimeout(res, 2200))]).then(() => $('still')?.classList.add('done'));
   // the first stop comes in at full detail while the visitor looks at the overview; the town and the tree once
   // everything else has arrived
   const streamReady = streamOn ? deferredReady.then(() => new Promise((res) => setTimeout(res, 600))).then(async () => {
@@ -919,6 +926,7 @@ async function boot() {
     /** For tests: draw a frame now and return the canvas as a data URL (the market only, no page around it). */
     snapshot(type = 'image/jpeg', quality = 0.86) { renderMarket(0); return renderer.domElement.toDataURL(type, quality); },
     get audio() { return { playing: audio.playing, mode: audio.mode, phase: audio.phase, levels: { ...audio.levels }, where: audio.where(), endings: audio.endings, alternatesReady: audio.alternatesReady }; },
+    ensureStems: () => audio.ensureStems(),
     seekSong: (pos, pass) => audio.seek(pos, pass),
     get rideStage() { return actions.rides.stage; },
     get exposure() { return renderer.toneMappingExposure; },

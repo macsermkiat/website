@@ -1238,6 +1238,7 @@ try {
     check('play starts at once', /Pause/.test(await page.textContent('#play')), first);
     if (mode === 'stems') {
       check('the mix bridges the wait for the stems', first === 'mix' || first === 'stems', first);
+      await page.evaluate(() => window.__market.ensureStems());
       const ok = await page.waitForFunction(() => window.__market.audio.phase === 'stems', null, { timeout: 300000 }).then(() => true, () => false);
       check('the stems take over from the mix', ok, (await state(page, 'audio')).phase);
       await page.evaluate(() => window.__market.act('band', 'sax'));

@@ -207,7 +207,7 @@ export const NIGHT = {
     // Round 2, pass 3: radius 5 -> 8 texels (taps 12 -> 16): the shelf boards' shadows on the back
     // wall had a hard 2-3 px edge close up; a real stall lamp is a 10 cm bulb a metre away, so the
     // penumbra should be a few centimetres wide
-    shadowMap: { size: 512, radius: 8, near: 0.15, bias: -0.0003, normalBias: 0.02, taps: 16 },
+    shadowMap: { size: 512, radius: 6, near: 0.15, bias: -0.0003, normalBias: 0.02, taps: 6 },
     // a shadow-only shell just outside the walls of a stall with a shadowed interior light (lights.js
     // shadowBlocker): closes the plank gaps and the slot under the walls. floor: height over the base
     blocker: { pad: 0.012, floor: 0.05 },
@@ -276,18 +276,18 @@ export const PROFILES = {
     // static interior shadows are drawn: at 5.5 cm a texel their shadow is a blur of a few texels
     minMoonCaster: 0.15,
     msaa: 0, // FXAA instead (index.js): MSAA cost 10-15x the frame time on an M3 MacBook Air (2026-10-06)
-    bloomScale: 1,
-    envSize: 256,
+    bloomScale: 0.5, // half-res bloom (with bloomHalf weights) cuts blur fill cost 4x with the same halo width
+    envSize: 128, // 4x fewer pixels per cubemap face than 256 for rough wood/cobble/copper reflections
     envCapture: true,
-    probes: 6, // local reflection probes for the nearest models with copper, glass or glaze
+    probes: 4, // local reflection probes for the nearest four stalls with copper, glass or glaze
     probeSize: 128,
-    glows: 28, // local glows evaluated per fragment (stall interiors first, then bulb strings)
+    glows: 18, // local glows evaluated per fragment (nearest stall interiors and bulb strings)
     adaptive: true, // step down MSAA, then composer pixel ratio, then bloom resolution if slow
     // round 2, fix pass: the median frame time (ms, over 150 frames) that triggers each step. The first
     // step (MSAA 4x -> 2x) comes at 16.7 ms, the judges' rule for the full profile, so any GPU slower
     // than 60 fps at 4x settles at 2x by itself; the later steps wait for 18.2 ms (55 fps)
     adaptiveMs: [16.7, 18.2],
-    lightBudget: 14,
+    lightBudget: 10,
     // the place the visitor enters borrows up to this many unshadowed lights for its unlit light_ spots
     focusLights: 2,
     shadowedLights: 4, // interior lights of the section stalls nearest the view (static shadow maps)

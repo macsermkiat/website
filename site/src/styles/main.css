@@ -3,26 +3,31 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
-body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.5; margin: 0; padding-inline: 16px; padding-block: 20px 56px; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.5; margin: 0; padding-inline: 16px; padding-block: 14px 20px; }
 a { color: var(--gold); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .skip { position: absolute; left: 16px; top: -60px; background: var(--gold); color: var(--gold-ink); padding: 8px 14px; border-radius: 8px; z-index: 30; font-weight: 700; }
 .skip:focus { top: 12px; }
-.page { max-width: 1440px; margin: 0 auto; display: grid; gap: 14px; }
-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px 24px; }
-h1 { font-family: var(--display); font-weight: 800; font-size: clamp(32px, 4.6vw, 50px); line-height: 1; margin: 0; letter-spacing: .01em; }
+.page { max-width: 1440px; margin: 0 auto; display: grid; gap: 12px; }
+header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px 20px; }
+h1 { font-family: var(--display); font-weight: 800; font-size: clamp(28px, 4.2vw, 46px); line-height: 1; margin: 0; letter-spacing: .01em; }
 h1 span { color: var(--gold); }
-.tag { margin: 8px 0 0; color: var(--muted); max-width: 62ch; }
+.tag { margin: 5px 0 0; color: var(--muted); max-width: 62ch; font-size: 16px; }
 .tag p { margin: 0; }
-.controls { display: flex; flex-wrap: wrap; gap: 8px; }
-.btn { font: inherit; font-weight: 700; font-size: 15px; background: var(--surface2); color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 9px 16px; cursor: pointer; min-height: 40px; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; font: inherit; font-weight: 700; font-size: 14.5px; background: var(--surface2); color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 8px 15px; cursor: pointer; min-height: 38px; text-decoration: none; white-space: nowrap; transition: border-color .15s, background-color .15s, color .15s; }
 .btn:hover { border-color: var(--gold); }
 .btn.primary { background: var(--gold); color: var(--gold-ink); border-color: var(--gold); }
+.btn.primary:hover { background: #f0c46e; border-color: #f0c46e; }
+.btn.ghost { background: transparent; color: var(--muted); }
+.btn.ghost:hover { color: var(--ink); }
 .btn[aria-pressed="true"]:not(.primary) { border-color: var(--gold); color: var(--gold); }
 .btn:disabled { opacity: .7; cursor: progress; }
 .btn:focus-visible, .places button:focus-visible, .close:focus-visible, a:focus-visible, .stage canvas:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+/* Overview button only appears once the visitor leaves the overview (avoids duplicating the signpost) */
+html:not([data-stop]) #reset { display: none; }
 
-.stage { position: relative; height: min(78vh, 820px); min-height: 420px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #05070f; }
+.stage { position: relative; height: min(82vh, 860px); min-height: 440px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #05070f; box-shadow: 0 18px 48px rgba(0, 0, 0, .45); }
 .stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .overlay { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .bubble { position: absolute; transform: translate(-50%, -100%); background: rgba(250, 244, 232, .94); color: #1d1824; font-size: 14px; font-weight: 500; padding: 4px 10px; border-radius: 10px; white-space: nowrap; transition: opacity .3s; }
@@ -57,8 +62,17 @@ mark.check { background: rgba(230, 182, 94, .18); color: var(--gold); border-rad
 .noscript { position: fixed; inset: auto 16px 16px; background: var(--surface); padding: 12px; border-radius: 10px; }
 
 @media (max-width: 640px) {
-  body { padding-block: 14px 40px; }
-  .stage { height: 72vh; height: 72svh; min-height: 400px; }
+  body { padding: 8px 10px 14px; overflow-x: clip; }
+  .page { gap: 8px; }
+  .page > * { min-width: 0; }
+  header { gap: 8px; align-items: center; max-width: 100%; }
+  header > * { min-width: 0; max-width: 100%; }
+  h1 { font-size: 26px; }
+  .tag { font-size: 13.5px; margin-top: 2px; line-height: 1.3; }
+  .controls { flex-wrap: nowrap; overflow-x: auto; width: 100%; max-width: 100%; gap: 6px; padding-bottom: 2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .controls::-webkit-scrollbar { display: none; }
+  .controls .btn { min-height: 36px; padding: 5px 11px; font-size: 13.5px; flex: 0 0 auto; }
+  .stage { height: calc(100vh - 122px); height: calc(100svh - 122px); min-height: 420px; border-radius: 10px; }
 }
 /* a phone held sideways: the whole stage fits the screen, so the stop bar along its bottom stays in view */
 @media (max-height: 560px) and (orientation: landscape) {
@@ -127,34 +141,49 @@ mark.check { background: rgba(230, 182, 94, .18); color: var(--gold); border-rad
 .sb-arm[aria-current="true"] { background: linear-gradient(180deg, #e6b65e, #c9963f); color: var(--gold-ink); }
 .sb-arm[aria-current="true"] span, .sb-arm[aria-current="true"] kbd { color: #3a2a10; }
 .sb-home { background: linear-gradient(180deg, #4a3a28, #33281b); grid-template-rows: auto; }
-.sb-toggle { display: none; }
+.sb-toggle { display: none; font: inherit; font-weight: 700; font-size: 13.5px; color: #f3e9cf; background: rgba(38, 65, 47, .9); border: 1px solid rgba(232, 220, 188, .3); border-radius: 999px; padding: 6px 14px; min-height: 38px; cursor: pointer; align-items: center; gap: 6px; backdrop-filter: blur(6px); box-shadow: 0 4px 14px rgba(0, 0, 0, .45); }
+.sb-toggle:hover, .sb-toggle:focus-visible { background: #33573f; border-color: var(--gold); outline: none; }
+/* Inside a stop, fold the signpost to a compact pill so it never blocks the stall (e.g. Bücherstand cabinets) */
+html[data-stop] .signboard { gap: 6px; }
+html[data-stop] .signboard .sb-toggle { display: inline-flex; }
+html[data-stop] .signboard:not(.open) .sb-arms,
+html[data-stop] .signboard:not(.open) .sb-post { display: none; }
+html[data-stop] .signboard.open .sb-arms { display: grid; }
+html[data-stop] .signboard.open .sb-post { display: block; top: 48px; }
 @media (max-width: 640px), (max-height: 560px) {
   .signboard { gap: 6px; }
-  .sb-toggle { display: inline-block; font: inherit; font-weight: 700; font-size: 14px; color: #f3e9cf; background: #26412f; border: 1px solid #1a2c20; border-radius: 999px; padding: 7px 14px; min-height: 40px; cursor: pointer; }
+  .sb-toggle { display: inline-flex; min-height: 40px; }
   .signboard .sb-arms, .signboard .sb-post { display: none; }
   .signboard.open .sb-arms { display: grid; }
-  .signboard.open .sb-post { display: block; top: 52px; }
+  .signboard.open .sb-post { display: block; top: 50px; }
   .sb-arm, .sb-home { min-height: 40px; }
 }
 
 /* the bar along the foot of the market at a stop: back, the things to do here, on */
-.stopbar, .readbar { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 4; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 8px;
-  max-width: calc(100% - 24px); width: max-content; background: rgba(10, 12, 22, .78); border: 1px solid var(--line); border-radius: 14px; padding: 7px 9px; backdrop-filter: blur(6px); box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
-.stopbar .here { display: grid; line-height: 1.05; padding: 0 6px; }
-.stopbar .here b { font-family: var(--display); font-size: 17px; }
-.stopbar .here span { font-size: 12px; color: var(--muted); }
+.stopbar, .readbar { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 4; display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 6px 8px;
+  max-width: calc(100% - 24px); width: max-content; background: rgba(10, 12, 22, .84); border: 1px solid rgba(230, 182, 94, .22); border-radius: 14px; padding: 7px 10px; backdrop-filter: blur(10px); box-shadow: 0 10px 30px rgba(0, 0, 0, .5); }
+.stopbar .here { display: grid; line-height: 1.05; padding: 0 6px; min-width: 0; }
+.stopbar .here b { font-family: var(--display); font-size: 17px; white-space: nowrap; }
+.stopbar .here span { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .stopbar .acts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .stopbar .btn.small, .readbar .btn.small { min-height: 34px; font-size: 13.5px; padding: 5px 12px; }
-.stopbar .btn.read { border-color: #6a5a3a; background: #2a2418; }
-.stopbar .step { min-height: 34px; padding: 5px 12px; font-size: 13.5px; background: #26412f; border-color: #1a2c20; color: #f3e9cf; }
+.stopbar .btn.read { border-color: rgba(230, 182, 94, .45); background: #2a2418; }
+.stopbar .step { min-height: 34px; padding: 5px 12px; font-size: 13.5px; background: #26412f; border-color: rgba(232, 220, 188, .2); color: #f3e9cf; flex: 0 0 auto; }
+.stopbar .step:hover { border-color: var(--gold); }
 .stopbar .goods { margin: 0; font-size: 13px; position: relative; }
-.stopbar .goods summary { cursor: pointer; color: var(--muted); padding: 6px 8px; }
-.stopbar .goods[open] .goodslist { position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%); width: min(560px, 86vw); max-height: 190px; overflow: auto; background: rgba(10, 12, 22, .92); border: 1px solid var(--line); border-radius: 12px; padding: 8px; }
-/* a small screen at a busy stop: the things to do fold into one button, so the stall stays in view */
-.stopbar .fold { min-height: 34px; font-size: 13.5px; padding: 5px 12px; }
+.stopbar .goods summary { cursor: pointer; color: var(--muted); padding: 6px 8px; white-space: nowrap; }
+.stopbar .goods[open] .goodslist { position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%); width: min(560px, 86vw); max-height: 190px; overflow: auto; background: rgba(10, 12, 22, .94); border: 1px solid var(--line); border-radius: 12px; padding: 8px; }
+/* busy stops and small screens: keep the stop bar a single slim row; unfolding pops a floating tray above it */
+.stopbar .fold { min-height: 34px; font-size: 13.5px; padding: 5px 12px; flex: 0 0 auto; }
 .stopbar .fold::after { content: " \25B4"; }
 .stopbar .fold[aria-expanded="true"]::after { content: " \25BE"; }
 .stopbar.folded .acts, .stopbar.folded .goods { display: none; }
+/* on desktop (not open cabinet), keep the primary Read CTA right in the 1-row bar even when secondary buttons fold */
+@media (min-width: 641px) {
+  html:not([data-cabinet]) .stopbar.has-fold.folded .acts { display: contents; }
+  html:not([data-cabinet]) .stopbar.has-fold.folded .acts > :not(.read) { display: none; }
+}
+.stopbar.has-fold:not(.folded) .acts { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); width: min(640px, 92vw); max-height: 38vh; overflow: auto; background: rgba(10, 12, 22, .94); border: 1px solid rgba(230, 182, 94, .28); border-radius: 12px; padding: 10px; backdrop-filter: blur(10px); box-shadow: 0 12px 32px rgba(0, 0, 0, .55); }
 .stepback { position: absolute; right: 12px; top: 12px; z-index: 4; display: none; min-height: 36px; font-size: 14px; }
 .closeup .stepback { display: inline-block; }
 /* a shop moment (round 9: the view over the Schwibbogen, the dive into the mirror ball): the bar and notes step aside */
@@ -172,13 +201,19 @@ html[data-moment] .momentcap { display: block; animation: capin 1.2s ease 1.5s b
   html[data-cabinet] .stopbar { display: none; }
 }
 .reading .stepback, .reading .stopbar { display: none; }
+.readbar { flex-wrap: wrap; }
 .readbar .readtitle { font-size: 13.5px; color: var(--ink); padding: 0 6px; max-width: 46ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; outline: none; }
 .readbar .readtitle:focus-visible { outline: 2px solid var(--gold); border-radius: 4px; }
 .readbar .readpage { font-size: 13px; color: var(--muted); min-width: 3.5em; text-align: center; }
 @media (max-width: 640px) {
-  .stopbar, .readbar { bottom: calc(8px + env(safe-area-inset-bottom, 0px)); gap: 5px; padding: 6px; }
+  .stopbar, .readbar { bottom: calc(8px + env(safe-area-inset-bottom, 0px)); gap: 5px; padding: 6px 8px; max-width: calc(100% - 16px); }
+  .stopbar .here { padding: 0 4px; }
+  .stopbar .here b { font-size: 15.5px; overflow: hidden; text-overflow: ellipsis; }
   .stopbar .here span, .readbar .readtitle { display: none; }
-  .stopbar .step span:last-child, .stopbar .step span:first-child { font-size: 13px; }
+  /* keep prev/next as compact arrow pills on narrow phones so the bar stays strictly one row and never clips */
+  .stopbar .step { min-width: 36px; padding: 5px 10px; }
+  .stopbar .step span:not([aria-hidden]) { display: none; }
+  .stopbar .goods { display: none; }
 }
 /* the words being read, visually hidden; a focused link shows itself as a small chip */
 .readcopy { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: normal; pointer-events: none; }
@@ -191,12 +226,13 @@ html[data-moment] .momentcap { display: block; animation: capin 1.2s ease 1.5s b
 .note em { color: #6b5a48; }
 .note b { color: #2a1d14; }
 
-/* How to visit: the walking tips and the credits, in a dialog opened from the header */
+/* How to visit: the walking tips, display quality, and credits in a dialog opened from the header */
 .about { width: min(640px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); overflow: auto; background: var(--surface, #141827); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; padding: 22px 24px 24px; font-size: 18px; line-height: 1.55; }
 .about::backdrop { background: rgba(3, 5, 12, .66); }
 .about h2 { font-family: var(--display, inherit); font-size: 24px; margin: 0 0 10px; color: var(--gold); }
 .about h2 + p, .about ul + p { margin-top: 0; }
 .about ul.howto { margin: 0 0 14px; padding-left: 1.1em; display: grid; gap: 8px; }
+.about-settings { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 18px; }
 .about-close { float: right; margin: -6px -8px 0 8px; }
 .about .credits { font-size: 15px; color: var(--muted); margin: 0 0 8px; }
 .about .credits:empty { display: none; }

@@ -39,6 +39,7 @@ export function createAudio({ manifest, positions, getCamera, lite, warn }) {
       }
     },
     stop() { band.stop(); },
+    ensureStems() { return band.ensureStems?.() || null; },
     feature(name) { band.feature(name); },
     /** Stall sounds; silent while muted (no AudioContext is started for them either). */
     sfx: (name, ...a) => { if (!isMuted()) sfx(name, ...a); },

@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
-export const VAT_FPS = 8;
+export const VAT_FPS = 5;
 const PART_ID = { coat: 0, body: 1, hat: 2, scarf: 3 };
 const MUG = 4;
 
@@ -19,7 +19,7 @@ const MUG = 4;
  * Bake a figure (the compacted lite figure root) for the clips given. Returns
  * (a promise of) { geometry, texture, clips: Map(name -> { start, frames, duration }), vertices, rows, ms (busy time) } or null.
  */
-export async function bakeFigure(src, clips, { yieldEvery = 24 } = {}) {
+export async function bakeFigure(src, clips, { yieldEvery = 4 } = {}) {
   const t0 = performance.now();
   let waited = 0; // time handed back to the page between batches (not the bake's own cost)
   const fig = cloneSkinned(src);
@@ -79,7 +79,31 @@ export async function bakeFigure(src, clips, { yieldEvery = 24 } = {}) {
   }
   const data = new Float32Array(V * rows * 4);
   const mixer = new THREE.AnimationMixer(fig);
-  const mats = meshes.map((m) => new THREE.Matrix4().multiplyMatrices(rootInv, m.matrixWorld));
+  // Pre-extract rest positions (in bind space for skinned meshes) and skin indices/weights once per figure,
+  // and compute bone matrices once per frame instead of SkinnedMesh.applyBoneTransform's per-vertex 4x4 multiplies.
+  const prepared = meshes.map((m) => {
+    const g = m.geometry, P = g.getAttribute('position'), count = P.count;
+    const skinned = !!m.isSkinnedMesh && !!m.skeleton && !!g.attributes.skinIndex && !!g.attributes.skinWeight && !m.morphTargetInfluences;
+    const rest = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      v.fromBufferAttribute(P, i);
+      if (skinned) v.applyMatrix4(m.bindMatrix);
+      rest[i * 3] = v.x; rest[i * 3 + 1] = v.y; rest[i * 3 + 2] = v.z;
+    }
+    let si = null, sw = null, boneMats = null;
+    if (skinned) {
+      const sI = g.attributes.skinIndex, sW = g.attributes.skinWeight;
+      si = new Uint16Array(count * 4);
+      sw = new Float32Array(count * 4);
+      for (let i = 0; i < count; i++) {
+        si[i * 4] = sI.getX(i); si[i * 4 + 1] = sI.getY(i); si[i * 4 + 2] = sI.getZ(i); si[i * 4 + 3] = sI.getW(i);
+        sw[i * 4] = sW.getX(i); sw[i * 4 + 1] = sW.getY(i); sw[i * 4 + 2] = sW.getZ(i); sw[i * 4 + 3] = sW.getW(i);
+      }
+      boneMats = new Float32Array(m.skeleton.bones.length * 16);
+    }
+    return { m, count, skinned, rest, si, sw, boneMats, toRoot: new THREE.Matrix4(), post: new THREE.Matrix4() };
+  });
+  const tmpM = new THREE.Matrix4();
   for (const p of plan) {
     mixer.stopAllAction();
     const action = mixer.clipAction(p.clip);
@@ -90,18 +114,53 @@ export async function bakeFigure(src, clips, { yieldEvery = 24 } = {}) {
       mixer.setTime((f / p.frames) * p.clip.duration);
       fig.updateMatrixWorld(true);
       let o = 0;
-      meshes.forEach((m, mi) => {
-        if (m.isSkinnedMesh) m.skeleton.update();
-        const toRoot = mats[mi].copy(rootInv).multiply(m.matrixWorld);
-        const count = m.geometry.getAttribute('position').count;
-        for (let i = 0; i < count; i++) {
-          m.getVertexPosition(i, v); // skinned (or as modelled), in the mesh's own frame
-          v.applyMatrix4(toRoot);
-          const k = ((p.start + f) * V + o + i) * 4;
-          data[k] = v.x; data[k + 1] = v.y; data[k + 2] = v.z; data[k + 3] = 1;
+      const rowBase = (p.start + f) * V;
+      for (let mi = 0; mi < prepared.length; mi++) {
+        const pm = prepared[mi], m = pm.m, count = pm.count, rest = pm.rest;
+        pm.toRoot.multiplyMatrices(rootInv, m.matrixWorld);
+        if (pm.skinned) {
+          const sk = m.skeleton, bones = sk.bones, invs = sk.boneInverses, bm = pm.boneMats;
+          for (let b = 0; b < bones.length; b++) {
+            tmpM.multiplyMatrices(bones[b].matrixWorld, invs[b]);
+            bm.set(tmpM.elements, b * 16);
+          }
+          pm.post.multiplyMatrices(pm.toRoot, m.bindMatrixInverse);
+          const pe = pm.post.elements, si = pm.si, sw = pm.sw;
+          const p0 = pe[0], p1 = pe[1], p2 = pe[2], p4 = pe[4], p5 = pe[5], p6 = pe[6];
+          const p8 = pe[8], p9 = pe[9], p10 = pe[10], p12 = pe[12], p13 = pe[13], p14 = pe[14];
+          for (let i = 0; i < count; i++) {
+            const r3 = i * 3, x = rest[r3], y = rest[r3 + 1], z = rest[r3 + 2];
+            const j4 = i * 4;
+            let sx = 0, sy = 0, sz = 0;
+            for (let q = 0; q < 4; q++) {
+              const w = sw[j4 + q];
+              if (w === 0) continue;
+              const bo = si[j4 + q] * 16;
+              sx += (bm[bo] * x + bm[bo + 4] * y + bm[bo + 8] * z + bm[bo + 12]) * w;
+              sy += (bm[bo + 1] * x + bm[bo + 5] * y + bm[bo + 9] * z + bm[bo + 13]) * w;
+              sz += (bm[bo + 2] * x + bm[bo + 6] * y + bm[bo + 10] * z + bm[bo + 14]) * w;
+            }
+            const k = (rowBase + o + i) * 4;
+            data[k] = p0 * sx + p4 * sy + p8 * sz + p12;
+            data[k + 1] = p1 * sx + p5 * sy + p9 * sz + p13;
+            data[k + 2] = p2 * sx + p6 * sy + p10 * sz + p14;
+            data[k + 3] = 1;
+          }
+        } else {
+          const te = pm.toRoot.elements;
+          const t0 = te[0], t1 = te[1], t2 = te[2], t4 = te[4], t5 = te[5], t6 = te[6];
+          const t8 = te[8], t9 = te[9], t10 = te[10], t12 = te[12], t13 = te[13], t14 = te[14];
+          for (let i = 0; i < count; i++) {
+            const r3 = i * 3, x = rest[r3], y = rest[r3 + 1], z = rest[r3 + 2];
+            const k = (rowBase + o + i) * 4;
+            data[k] = t0 * x + t4 * y + t8 * z + t12;
+            data[k + 1] = t1 * x + t5 * y + t9 * z + t13;
+            data[k + 2] = t2 * x + t6 * y + t10 * z + t14;
+            data[k + 3] = 1;
+          }
         }
         o += count;
-      });
+      }
     }
     action.stop();
   }

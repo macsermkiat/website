@@ -25,15 +25,20 @@ export function createStopbar({ actionsFor, itemsFor, readsFor, onRead, onStep, 
   function autoFold() {
     if (!current) return;
     setFolded(false);
+    bar.classList.remove('has-fold');
     fold.hidden = true;
-    const count = acts.children.length + (goods.hidden ? 0 : 1);
-    const tall = bar.offsetHeight > 0.2 * window.innerHeight;
-    // the ornament shop (round 9) always folds on a small screen: its moments want the whole stall in view, as an
-    // open Bücherstand cabinet does
+    const actCount = acts.children.length;
+    const count = actCount + (goods.hidden ? 0 : 1);
+    const tall = bar.offsetHeight > 0.14 * window.innerHeight || bar.offsetHeight > 68;
+    // Keep the stop bar to one clean row: fold busy stops (>4 buttons, e.g. Bücherstand's 6 cabinets) on
+    // desktop too, plus small screens and open cabinets. Unfolding pops a tray above the bar without jumping.
     const cabinet = current === 'books' && !!document.documentElement.dataset.cabinet;
-    const can = (!!small?.matches && ((count > 3 && tall) || (current === 'schmuck' && count > 1))) || (cabinet && count > 1);
+    const can = count > 4
+      || (!!small?.matches && ((count > 2 && tall) || (current === 'schmuck' && count > 1)))
+      || (cabinet && count > 1);
+    bar.classList.toggle('has-fold', can);
     fold.hidden = !can;
-    fold.textContent = `Things to do (${acts.children.length})`;
+    fold.textContent = `Things to do (${actCount})`;
     if (can && !userOpen) setFolded(true);
   }
   fold.addEventListener('click', () => {
@@ -50,6 +55,7 @@ export function createStopbar({ actionsFor, itemsFor, readsFor, onRead, onStep, 
   next.addEventListener('click', () => steps.next && onStep(steps.next));
 
   function show(id, { prevId, nextId } = {}) {
+    if (id !== current) userOpen = false;
     current = id;
     steps = { prev: prevId || null, next: nextId || null };
     const S = SECTIONS[id] || {};
@@ -60,8 +66,8 @@ export function createStopbar({ actionsFor, itemsFor, readsFor, onRead, onStep, 
     hereSub.textContent = S.sub || '';
     const nm = (x) => ARM_NAMES[x] || SECTIONS[x]?.name || x;
     prev.hidden = !prevId; next.hidden = !nextId;
-    if (prevId) { prev.querySelector('span').textContent = nm(prevId); prev.setAttribute('aria-label', `Walk back to the ${SECTIONS[prevId]?.name || prevId} (left arrow)`); }
-    if (nextId) { next.querySelector('span').textContent = nm(nextId); next.setAttribute('aria-label', `Walk on to the ${SECTIONS[nextId]?.name || nextId} (right arrow)`); }
+    if (prevId) { prev.querySelector('span:not([aria-hidden])').textContent = nm(prevId); prev.setAttribute('aria-label', `Walk back to the ${SECTIONS[prevId]?.name || prevId} (left arrow)`); }
+    if (nextId) { next.querySelector('span:not([aria-hidden])').textContent = nm(nextId); next.setAttribute('aria-label', `Walk on to the ${SECTIONS[nextId]?.name || nextId} (right arrow)`); }
     acts.replaceChildren();
     acts.setAttribute('aria-label', `Things to do at the ${S.name || id}`);
     // what to read here first: the board, the coasters, the paper, the sheet, the ticket
