@@ -251,7 +251,28 @@ export function budget({ models = MODELS, site = SITE, dist = DIST } = {}) {
   };
   const totals = count('webp');
   const ktx2 = ktx2Of(models) ? count('ktx2') : null;
-  return { rows, shared, totals, ktx2, transcoder, code, codeLater, still, hasDist };
+  // Audio payload (public/audio): mix streams on Play; stems load on demand at the Bandstand.
+  const audioDir = path.join(site, 'public', 'audio');
+  const audioMan = readJson(path.join(audioDir, 'manifest.json'));
+  const audioSize = (rel) => {
+    if (!rel) return 0;
+    const p = path.join(audioDir, path.basename(rel));
+    return fs.existsSync(p) ? fs.statSync(p).size : 0;
+  };
+  const audioMix = audioSize(audioMan?.mix);
+  const audioEvents = audioSize(audioMan?.events);
+  let audioStems = 0;
+  for (const u of Object.values(audioMan?.stems || {})) audioStems += audioSize(u);
+  for (const a of audioMan?.alternates || []) for (const u of Object.values(a?.stems || {})) audioStems += audioSize(u);
+  const audio = {
+    mix: audioMix + audioEvents,
+    stems: audioStems,
+    total: audioMix + audioEvents + audioStems,
+    aimMix: 6 * MB,
+    aimStems: 30 * MB,
+    over: (audioMix + audioEvents) > 6 * MB || audioStems > 30 * MB,
+  };
+  return { rows, shared, totals, ktx2, transcoder, code, codeLater, still, audio, hasDist };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -273,6 +294,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const sharedBytes = r.shared.reduce((a, s) => a + s.bytes, 0);
   console.log(`  ${'shared textures'.padEnd(24)} ${String(r.shared.length).padStart(7)} files ${mb(sharedBytes).padStart(9)} (each charged once)`);
   console.log(`Site code, styles and fonts: ${mb(r.code)} first, ${mb(r.codeLater)} after the first frame (3D text); home still: ${mb(r.still)}`);
+  console.log(`Audio (on Play): mix ${mb(r.audio.mix)} (aim ${mb(r.audio.aimMix)}); on-demand Bandstand stems ${mb(r.audio.stems)} (aim ${mb(r.audio.aimStems)})${r.audio.over ? '  OVER' : ''}`);
   if (r.ktx2) console.log('webp textures (no compressed format on the GPU, ?ktx2=0, or a twin that failed):');
   for (const [m, t] of Object.entries(r.totals)) console.log(`${m.padEnd(4)} market: first load ${mb(t.firstLoad)} (aim ${mb(t.aim)}; round 4 ${mb(t.round4)}, margin ${mb(t.round4 - t.firstLoad)})${t.over ? '  OVER' : ''}${t.grew ? '  NOT BELOW ROUND 4' : ''}; deferred ${mb(t.deferred)}${t.onDemand ? `; full detail on demand ${mb(t.onDemand)}` : ''}; everything ${mb(t.everything)}`);
   if (r.ktx2) {
@@ -286,4 +308,5 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const all = [...Object.values(r.totals), ...Object.values(r.ktx2 || {})];
   if (args.includes('--strict') && all.some((t) => t.over)) { console.error('budget: a first load is over its aim'); process.exit(1); }
   if (args.includes('--strict') && all.some((t) => t.grew)) { console.error('budget: a first load is not below round 4\'s'); process.exit(1); }
+  if (args.includes('--strict') && r.audio.over) { console.error('budget: audio payload is over its aim'); process.exit(1); }
 }

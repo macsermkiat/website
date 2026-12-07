@@ -59,10 +59,10 @@ The helper object `h`:
 
 Stable handles (from `site/index.html` and `site/src/ui/`):
 
-- Signpost arms: `#signboard .sb-arm[data-place="<id>"]`, overview `#signboard .sb-home`. Place ids in stroll order: `glueh band bier books schmuck carousel ferris wurst`. Keys `1`–`8` follow the signpost's top-to-bottom order (`glueh bier wurst books band ferris carousel schmuck`); `0`/`Home`/`Escape` return to the overview.
-- Stop bar: `#stopbar[data-place]`, `#hereName`, `#prevStop`, `#nextStop`, `#stopFold`; buttons in `#stopActs`: `[data-read="<surface>"]` (Read …), `[data-action="<key>"]`, `[data-view="<cabinet>"]`; goods `#goods [data-item="act_…"]`.
+- Signpost arms: `#signboard .sb-arm[data-place="<id>"]`, overview `#signboard .sb-home`, toggle `#signboard .sb-toggle` (`☰ Places`, shown on phones and automatically inside any stop so the signpost never blocks the stall). Place ids in stroll order: `glueh band bier books schmuck carousel ferris wurst`. Keys `1`–`8` follow the signpost's top-to-bottom order (`glueh bier wurst books band ferris carousel schmuck`); `0`/`Home`/`Escape` return to the overview.
+- Stop bar: `#stopbar[data-place]`, `#hereName`, `#prevStop`, `#nextStop`, `#stopFold`; buttons in `#stopActs`: `[data-read="<surface>"]` (Read …), `[data-action="<key>"]`, `[data-view="<cabinet>"]`; goods `#goods [data-item="act_…"]`. Busy stops (>4 buttons) fold into a floating tray above the bar.
 - Reading: `#readbar`, `#readTitle`, `#readPage`, `#readPrev`, `#readNext`, `#readFlip`, `#readClose`; the hidden copy for screen readers `#readCopy`.
-- Top bar: `#play`, `#mute`, `#snow`, `#reset` (Overview), `#quality`, `#aboutOpen` (opens `dialog#about`). Toggles report state in `aria-pressed`.
+- Top bar: `#play`, `#mute`, `#snow`, `#reset` (Overview, shown once inside a stop), `#plainLink` (Text view), `#aboutOpen` (opens `dialog#about`, which also holds `#quality`). Toggles report state in `aria-pressed`.
 - Page state on `<html>`: `data-ready`, `data-quality` (`lite`/`full`), `data-crowd`, `data-deferred`, `data-cabinet`.
 
 **Time on software GL.** SwiftShader draws about one frame a second and each frame advances the market at most 0.1 s, so a 4 s walk takes minutes of wall time. `h.pass` therefore steps the page's own clock (`window.__market.advance`). That moves time only: it never clicks, walks or acts. On a machine with a real GPU (Mac's laptop) pass `--real-time` to wait on the wall clock instead.

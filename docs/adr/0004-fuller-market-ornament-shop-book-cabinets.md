@@ -1,6 +1,6 @@
 # 4. A fuller market, an ornament shop and book cabinets
 
-Status: accepted (2026-10-05), except the bookshelf design, which is the recommended option while Mac decides.
+Status: accepted (2026-10-05; book cabinets accepted 2026-10-06 with English `label_en` groupings).
 
 Mac (2026-10-05): "The empty, unclickable stalls should fill with something. Should have more people walk around, even outside main stall, it looked too silent. Create ornament shop, with selling variety of ornaments, that we can interact with. Bookstand is hard to select book. Too much book, put in there and it too close to each other."
 
@@ -32,9 +32,9 @@ Mac (2026-10-05): "There's no need to fully render object in side stores, becaus
 - Goods, each its own `act_` node: glass baubles in several colours and painted patterns hung on rails, figure ornaments (a Weihnachtsgurke pickle, a pine cone, a clip-on bird, a mushroom, an icicle), straw stars, carved wooden stars and angels, a lit Herrnhut star, a nutcracker, a Räuchermännchen (incense smoker), a Schwibbogen candle arch and a small display tree.
 - Interactions: a bauble spins and rings a soft glass note (each bauble a different note, so a row plays a scale); the Herrnhut star lights; the nutcracker's jaw opens; the Räuchermännchen puffs smoke; the Schwibbogen candles light one by one; a clicked ornament can be hung on the display tree; the pickle is hidden somewhere in the shop and finding it gets a small reward.
 
-### Bücherstand: category cabinets (recommended, pending Mac)
+### Bücherstand: category cabinets
 
-- Six glazed cabinets, one per category, each with its German label. At rest each cabinet shows a few covers face-out and the rest as spines, as scenery.
+- Six glazed cabinets, one per category, each with its English label (`label_en`, enforced in `site/tests/unit.mjs`). At rest each cabinet shows a few covers face-out and the rest as spines, as scenery.
 - Picking a book takes two steps: tap a cabinet (or its sign), the camera moves to its `cam_cat_<key>` and its books come forward face-out on angled boards; then tap a book. Never more than 14 targets at once. At 390 px wide each cover is at least 44 px.
 - Covers are designed in-house (title and author typography on a colour and pattern per category), not publisher cover art.
 - Keyboard: arrows move between cabinets and books; the hidden HTML copy lists the titles.

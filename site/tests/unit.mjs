@@ -26,7 +26,7 @@ const GPUS = [
   ['Mesa Intel(R) UHD Graphics 620 (KBL GT2)', 'integrated'],
   ['Mesa Intel(R) Xe Graphics (TGL GT2)', 'integrated'],
   ['ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001638) Direct3D11 vs_5_0 ps_5_0, D3D11)', 'integrated'],
-  ['ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)', 'integrated'],
+  ['ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)', 'discrete'],
   ['Apple GPU', 'integrated'],
   ['ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU Direct3D11 vs_5_0 ps_5_0, D3D11)', 'discrete'],
   ['ANGLE (AMD, AMD Radeon RX 6600 Direct3D11 vs_5_0 ps_5_0, D3D11)', 'discrete'],
@@ -48,7 +48,7 @@ const env = (ua, extra = {}) => ({ navigator: { userAgent: ua, deviceMemory: 8, 
 const desk = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36';
 check('a UHD 620 laptop starts on the lite market (built-in GPU)', detectLite({ renderer: GPUS[2][0], maxTex: 16384 }, env(desk)).lite === true);
 check('an Iris Xe laptop starts on the lite market (built-in GPU)', detectLite({ renderer: GPUS[5][0], maxTex: 16384 }, env(desk)).lite === true);
-check('an Apple M3 MacBook Air starts on the lite market (measured: full ran at 1-5 fps)', detectLite({ renderer: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)', maxTex: 16384 }, env(desk)).lite === true);
+check('an Apple M3 MacBook starts on the full market (measured: 40-88 fps)', detectLite({ renderer: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)', maxTex: 16384 }, env(desk)).lite === false);
 check('a desktop with a discrete GPU gets the full market', detectLite({ renderer: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0, D3D11)', maxTex: 16384 }, env(desk)).lite === false);
 check('an HD 4000 laptop gets the lite market', detectLite({ renderer: GPUS[15][0], maxTex: 16384 }, env(desk)).lite === true);
 check('a phone gets the lite market', detectLite({ renderer: 'Apple GPU', maxTex: 16384 }, env('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148 Safari/604.1')).lite === true);
@@ -229,6 +229,21 @@ check('the song is about ten minutes before it rests and starts again', plan.len
   }
   check('Riesenrad: parking always turns forward, the way the wheel turns, and never backwards', back === 0, `${back} backward steps`);
   check('Riesenrad: parking eases to a stop on a whole turn, in the time it said', late === 0 && notStill === 0, `longest ${worst.toFixed(1)} s, top speed ${maxV.toFixed(2)} rad/s`);
+}
+
+// ---------- shader perf, audio budget & UI contract guardrails ----------
+{
+  const { NIGHT, PROFILES } = await import('../src/lighting/settings.js');
+  const P = PROFILES.full;
+  check('shader perf guardrail: full profile keeps affordable fragment & shadow budgets',
+    NIGHT.warm.shadowMap.taps <= 8 && P.msaa === 0 && P.bloomScale <= 0.5 && P.glows <= 20 && P.lightBudget <= 12 && P.shadowMapSize <= 1024,
+    JSON.stringify({ taps: NIGHT.warm.shadowMap.taps, msaa: P.msaa, bloomScale: P.bloomScale, glows: P.glows, lights: P.lightBudget, shadow: P.shadowMapSize }));
+  const b = budget();
+  check('audio budget: streamed mix <= 6 MB and on-demand stems <= 30 MB', !b.audio.over && b.audio.mix > 0, `${(b.audio.mix / 1e6).toFixed(2)} MB mix / ${(b.audio.stems / 1e6).toFixed(2)} MB stems`);
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const requiredIds = ['play', 'mute', 'snow', 'reset', 'quality', 'aboutOpen', 'plainLink', 'signboard', 'stopbar', 'stopActs', 'stopFold', 'readbar', 'stepBack', 'about'];
+  const missingIds = requiredIds.filter((id) => !new RegExp(`\\bid=["']${id}["']`).test(html));
+  check('UI contract: index.html carries every stable control ID used by tests and scripts', missingIds.length === 0, missingIds.join(', '));
 }
 
 console.log(failed ? `\n${failed} unit checks failed` : '\nall unit checks passed');

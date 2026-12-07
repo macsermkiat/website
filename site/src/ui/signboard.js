@@ -47,13 +47,20 @@ export function createSignboard({ order, onChoose, onHome, onFocus }) {
   home.appendChild(hb);
   list.appendChild(home);
   nav.appendChild(list);
-  // phones: the signpost folds into one button until it is needed
+  // phones and inside any stop: the signpost folds into one compact button so it never blocks the stall
   const toggle = document.createElement('button');
   toggle.type = 'button';
   toggle.className = 'sb-toggle';
   toggle.setAttribute('aria-expanded', 'false');
-  toggle.textContent = 'Wegweiser · places';
+  toggle.title = 'Wegweiser · walk to another place';
+  toggle.textContent = '☰ Places';
   toggle.addEventListener('click', () => { const open = nav.classList.toggle('open'); toggle.setAttribute('aria-expanded', String(open)); });
+  document.addEventListener('pointerdown', (e) => {
+    if (nav.classList.contains('open') && !nav.contains(e.target)) {
+      nav.classList.remove('open');
+      toggle.setAttribute('aria-expanded', 'false');
+    }
+  });
   nav.prepend(toggle);
   return {
     setCurrent(id) {

@@ -22,8 +22,8 @@
         <button class="btn" id="mute" type="button" aria-pressed="false" disabled title="Silence the band and the stall sounds">🔈 Sound: on</button>
         <button class="btn" id="snow" type="button" aria-pressed="false">❄ Snow: off</button>
         <button class="btn" id="reset" type="button" title="Back to the view over the whole square (0)">Overview</button>
-        <button class="btn" id="quality" type="button" aria-pressed="false" title="Switch between the full and the lite market">Lite market: off</button>
-        <button class="btn" id="aboutOpen" type="button" aria-haspopup="dialog" aria-controls="about" title="How to walk around, and the credits">ⓘ How to visit</button>
+        <a class="btn ghost" id="plainLink" href="plain.html" title="Read every section as fast plain text">Text view</a>
+        <button class="btn" id="aboutOpen" type="button" aria-haspopup="dialog" aria-controls="about" title="How to walk around, display quality, and credits">ⓘ Visit</button>
       </div>
     </header>
 
@@ -75,7 +75,10 @@
         <li>The ornament shop is for play: light the candle arch, brush the glass baubles, look into the mirror ball.</li>
         <li>Sound starts only when you press play.</li>
       </ul>
-      <p><a href="plain.html">Read every section as plain text</a></p>
+      <div class="about-settings">
+        <button class="btn small" id="quality" type="button" aria-pressed="false" title="Switch between the full and the lite market">Lite market: off</button>
+        <a class="btn small ghost" href="plain.html">Read every section as plain text</a>
+      </div>
       <p data-analytics-note hidden>This site counts visits with Google Analytics, which uses cookies. Browsers set to Do Not Track are not counted.</p>
       <h2>Credits</h2>
       <p class="credits" id="credits"><!--AUDIO_CREDIT--></p>
